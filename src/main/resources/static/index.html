@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>AuraMirror Job Portal</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js">
+        async function filterByCategory() {
+            // 1. Берем значение из инпута
+            const categoryName = document.getElementById('filterCategoryInput').value;
+
+            if (!categoryName) {
+                alert("Пожалуйста, введите название категории");
+                return;
+            }
+
+            try {
+                // 2. Отправляем запрос на бэкенд
+                // Используем относительный путь, так как фронт и бэк на одном порту
+                const response = await axios.get(`/api/jobs/filter/category?name=${encodeURIComponent(categoryName)}`);
+
+                console.log("Данные получены:", response.data); // Проверка в консоли (F12)
+
+                // 3. Очищаем старый список и отрисовываем новый
+                renderJobs(response.data);
+
+            } catch (error) {
+                console.error("Ошибка при фильтрации:", error);
+                alert("Произошла ошибка при поиске");
+            }
+        }
+
+        // Фильтрация по зарплате
+        async function filterBySalary() {
+            const salary = document.getElementById('filterSalaryInput').value;
+            if (!salary) return alert("Введите сумму");
+
+            try {
+                // Используем путь /filter/salary
+                const response = await axios.get(`${API_URL}/filter/salary?salary=${salary}`);
+                renderJobs(response.data);
+            } catch (error) {
+                console.error("Ошибка фильтрации по зарплате:", error);
+            }
+        }
+
+        // Вспомогательная функция для отрисовки (чтобы не дублировать код)
+        function renderJobs(jobs) {
+            const list = document.getElementById('jobList');
+            list.innerHTML = jobs.map(job => `
+        <div style="border: 1px solid #334155; padding: 15px; margin-bottom: 10px; border-radius: 8px; background: #0f172a;">
+            <h4 style="margin: 0; color: #38bdf8;">${job.title}</h4>
+            <p style="margin: 5px 0; color: #94a3b8;">${job.company} — <strong>${job.salary} ₸</strong></p>
+            <small style="color: #64748b;">Категория: ${job.category ? job.category.name : 'Нет'}</small>
+        </div>
+    `).join('');
+        }
+    </script>
+
+
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: white; padding: 20px; }
+        .card { background: #1e293b; padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
+        input { padding: 10px; margin: 5px 0; width: 100%; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 6px; }
+        button { background: #38bdf8; color: #0f172a; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px;}
+        .job-item { border-bottom: 1px solid #334155; padding: 15px 0; display: flex; justify-content: space-between; }
+        .delete-btn { background: #ef4444; width: auto; font-size: 12px; color: white; }
+        h1 { color: #38bdf8; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div style="max-width: 600px; margin: auto;">
+    <h1>✨ AuraMirror Jobs</h1>
+
+    <div class="card">
+        <h3>Добавить вакансию</h3>
+        <input type="text" id="title" placeholder="Название (Java Developer)">
+        <input type="text" id="company" placeholder="Компания">
+        <input type="number" id="salary" placeholder="Зарплата">
+        <input type="text" id="category" placeholder="Категория">
+        <button onclick="addJob()">Опубликовать</button>
+    </div>
+
+    <div style="margin-bottom: 20px; padding: 15px; background: #1e293b; border-radius: 8px;">
+        <h3 style="color: white; margin-top: 0;">Фильтры</h3>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <input type="text" id="filterCategoryInput" placeholder="Категория (напр. IT)" style="padding: 8px; border-radius: 4px; border: none;">
+            <button onclick="filterByCategory()" style="padding: 8px 15px; background: #38bdf8; color: white; border: none; border-radius: 4px; cursor: pointer;">Искать по категории</button>
+
+            <input type="number" id="filterSalaryInput" placeholder="Мин. зарплата" style="padding: 8px; border-radius: 4px; border: none;">
+            <button onclick="filterBySalary()" style="padding: 8px 15px; background: #38bdf8; color: white; border: none; border-radius: 4px; cursor: pointer;">Отфильтровать цену</button>
+
+            <button onclick="loadJobs()" style="padding: 8px 15px; background: #64748b; color: white; border: none; border-radius: 4px; cursor: pointer;">Сбросить всё</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Список вакансий</h3>
+        <div id="jobList">Загрузка данных...</div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8080/api/jobs";
+
+    async function loadJobs() {
+        console.log("Пытаюсь загрузить данные с:", API_URL);
+        try {
+            const res = await axios.get(API_URL);
+            console.log("Данные получены:", res.data); // Посмотри это в консоли F12!
+
+            const list = document.getElementById('jobList');
+
+            if (res.data.length === 0) {
+                list.innerHTML = "<p style='color: #94a3b8;'>В базе пока нет вакансий. Добавьте первую!</p>";
+                return;
+            }
+
+            list.innerHTML = res.data.map(job => `
+                <div class="job-item">
+                    <div>
+                        <div style="font-weight: bold; font-size: 1.1em;">${job.title || 'Без названия'}</div>
+                        <div style="color: #94a3b8;">${job.company || 'Неизвестная компания'} — $${job.salary || 0}</div>
+                        <small style="color: #38bdf8;">${job.category ? job.category.name : 'Без категории'}</small>
+                    </div>
+                    <button class="delete-btn" onclick="deleteJob(${job.id})">Удалить</button>
+                </div>
+            `).join('');
+        } catch (err) {
+            console.error("Ошибка при загрузке:", err);
+            document.getElementById('jobList').innerHTML =
+                `<p style="color: #ef4444;">Ошибка подключения к бэкенду!<br>Проверь: запущен ли проект на 8080 и добавлен ли @CrossOrigin</p>`;
+        }
+    }
+
+    async function addJob() {
+        const payload = {
+            title: document.getElementById('title').value,
+            company: document.getElementById('company').value,
+            salary: parseInt(document.getElementById('salary').value),
+            category: { name: document.getElementById('category').value }
+        };
+        try {
+            await axios.post(API_URL, payload);
+            loadJobs();
+            // Очистка
+            document.querySelectorAll('input').forEach(i => i.value = '');
+        } catch (e) { alert("Ошибка при сохранении!"); }
+    }
+
+    async function deleteJob(id) {
+        if(confirm('Удалить вакансию?')) {
+            try {
+                await axios.delete(API_URL + '/' + id);
+                loadJobs();
+            } catch (e) { alert("Ошибка при удалении!"); }
+        }
+    }
+
+    loadJobs();
+</script>
+</body>
+</html>
